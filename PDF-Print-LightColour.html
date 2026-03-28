@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Ink Saver Pro — PDF Background Cleaner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #00e5ff;
+    --accent2: #ff3d71;
+    --accent3: #a259ff;
+    --text: #e8e8f0;
+    --text-dim: #6b6b8a;
+    --success: #00e096;
+    --warn: #ffb800;
+    --radius: 8px;
+    --panel-w: 320px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-badges {
+    display: flex;
+    gap: 8px;
+  }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .badge-local { border-color: var(--success); color: var(--success); }
+  .badge-free  { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ── Layout ── */
+  .app-body {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--panel-w);
+    min-width: var(--panel-w);
+    max-width: var(--panel-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex-shrink: 0;
+    /* Fill the full height of app-body so content can scroll */
+    align-self: stretch;
+    height: 100%;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-track { background: var(--surface2); }
+  .sidebar::-webkit-scrollbar-thumb { background: #3a3a5a; border-radius: 3px; }
+  .sidebar::-webkit-scrollbar-thumb:hover { background: #5a5a8a; }
+
+  .section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+
+  .upload-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .upload-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Sliders */
+  .control-row {
+    margin-bottom: 14px;
+  }
+
+  .control-row:last-child { margin-bottom: 0; }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .control-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .control-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,229,255,0.5);
+    transition: box-shadow 0.2s;
+  }
+
+  input[type=range]:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 14px rgba(0,229,255,0.8);
+  }
+
+  /* Toggles */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-row:last-child { margin-bottom: 0; }
+
+  .toggle-label {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.35;
+    flex: 1;
+    padding-right: 10px;
+  }
+
+  .toggle-switch {
+    width: 34px;
+    height: 18px;
+    background: var(--border);
+    border-radius: 9px;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.25s;
+  }
+
+  .toggle-switch::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.25s, background 0.25s;
+  }
+
+  input[type=checkbox]:checked + .toggle-label + .toggle-switch,
+  .toggle-row.active .toggle-switch {
+    background: rgba(0,229,255,0.25);
+    border: 1px solid var(--accent);
+  }
+
+  .toggle-row.active .toggle-switch::after {
+    transform: translateX(16px);
+    background: var(--accent);
+  }
+
+  /* Buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+  }
+
+  .btn:last-child { margin-bottom: 0; }
+
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #33eaff;
+    box-shadow: 0 4px 20px rgba(0,229,255,0.4);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--text-dim);
+    background: var(--surface2);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid rgba(255,61,113,0.3);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(255,61,113,0.1);
+    border-color: var(--accent2);
+  }
+
+  .btn-purple {
+    background: rgba(162,89,255,0.15);
+    color: var(--accent3);
+    border: 1px solid rgba(162,89,255,0.3);
+  }
+
+  .btn-purple:hover:not(:disabled) {
+    background: rgba(162,89,255,0.25);
+    box-shadow: 0 4px 16px rgba(162,89,255,0.3);
+  }
+
+  /* Progress */
+  .progress-wrap {
+    margin-top: 10px;
+    display: none;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  /* Page nav */
+  .page-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-nav .btn {
+    width: auto;
+    flex: 1;
+    padding: 8px;
+    font-size: 12px;
+    margin-bottom: 0;
+  }
+
+  .page-info {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    text-align: center;
+    flex: 0 0 auto;
+    min-width: 60px;
+  }
+
+  /* ── Main Preview Area ── */
+  .preview-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .preview-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .preview-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .zoom-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .zoom-slider {
+    width: 120px;
+  }
+
+  .previews {
+    flex: 1;
+    display: flex;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .preview-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .preview-pane + .preview-pane {
+    border-left: 1px solid var(--border);
+  }
+
+  .preview-pane-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pane-label-text { flex: 1; }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .zoom-btn {
+    width: 22px;
+    height: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .zoom-btn:hover {
+    background: var(--border);
+    border-color: var(--text-dim);
+  }
+
+  .zoom-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    min-width: 38px;
+    text-align: center;
+  }
+
+  .preview-pane-label span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  .orig-dot { background: var(--warn); }
+  .proc-dot { background: var(--success); }
+
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    display: block;
+    padding: 20px;
+    background:
+      radial-gradient(circle at 20% 80%, rgba(0,229,255,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(162,89,255,0.03) 0%, transparent 50%),
+      repeating-conic-gradient(#16161e 0% 25%, #0f0f16 0% 50%) 0 0 / 20px 20px;
+    cursor: default;
+    user-select: none;
+    position: relative;
+  }
+
+  .canvas-wrap.zoom-active {
+    cursor: grab;
+  }
+
+  .canvas-wrap.zoom-active:active,
+  .canvas-wrap.dragging {
+    cursor: grabbing !important;
+  }
+
+  .canvas-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+  .canvas-wrap::-webkit-scrollbar-track { background: var(--surface2); border-radius: 5px; }
+  .canvas-wrap::-webkit-scrollbar-thumb { background: #3a3a5a; border-radius: 5px; border: 2px solid var(--surface2); }
+  .canvas-wrap::-webkit-scrollbar-thumb:hover { background: #5a5a7a; }
+  .canvas-wrap::-webkit-scrollbar-corner { background: var(--surface2); }
+
+  .canvas-inner {
+    display: inline-block;
+    line-height: 0;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    border-radius: 2px;
+    transform-origin: top left;
+  }
+
+  /* Empty State */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-dim);
+    padding: 40px;
+    text-align: center;
+  }
+
+  .empty-icon { font-size: 48px; opacity: 0.3; }
+  .empty-title { font-size: 18px; font-weight: 800; color: var(--text-dim); }
+  .empty-sub { font-size: 12px; font-family: 'Space Mono', monospace; line-height: 1.6; }
+
+  /* Status bar */
+  .statusbar {
+    padding: 5px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .status-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .status-dot.ok { background: var(--success); }
+  .status-dot.busy { background: var(--warn); animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    bottom: 40px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+  }
+
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.3s ease;
+    max-width: 280px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .toast.success { border-color: var(--success); }
+  .toast.error   { border-color: var(--accent2); }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+  }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 2px 0; }
+
+  /* Stat pills */
+  .stat-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .stat-pill {
+    flex: 1;
+    min-width: 80px;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 9px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🖨</div>
+    <div class="logo-text">Smart Ink Saver <span>Pro</span></div>
+  </div>
+  <div class="header-badges">
+    <div class="badge badge-local">● 100% Local</div>
+    <div class="badge badge-free">No Upload</div>
+  </div>
+</header>
+
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Upload -->
+    <div class="section">
+      <div class="section-label">PDF File</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".pdf">
+        <div class="upload-icon">📄</div>
+        <div class="upload-title">Drop PDF here</div>
+        <div class="upload-sub">or click to browse</div>
+      </div>
+      <div class="stat-row" id="fileStats" style="display:none">
+        <div class="stat-pill">
+          <div class="stat-num" id="statPages">—</div>
+          <div class="stat-lbl">Pages</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-num" id="statSize">—</div>
+          <div class="stat-lbl">Size</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-num" id="statSaved">0%</div>
+          <div class="stat-lbl">Est.Ink↓</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page nav -->
+    <div class="section">
+      <div class="section-label">Navigation</div>
+      <div class="page-nav">
+        <button class="btn btn-secondary" id="btnPrev" disabled>◀ Prev</button>
+        <div class="page-info" id="pageInfo">— / —</div>
+        <button class="btn btn-secondary" id="btnNext" disabled>Next ▶</button>
+      </div>
+    </div>
+
+    <!-- Sliders -->
+    <div class="section">
+      <div class="section-label">Processing</div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span class="control-name">Background Lightening</span>
+          <span class="control-value" id="valLighten">75%</span>
+        </div>
+        <input type="range" id="sliderLighten" min="0" max="100" value="75">
+      </div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span class="control-name">Color Removal Strength</span>
+          <span class="control-value" id="valColor">60%</span>
+        </div>
+        <input type="range" id="sliderColor" min="0" max="100" value="60">
+      </div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span class="control-name">Text Darkness Threshold</span>
+          <span class="control-value" id="valTextThresh">L77</span>
+        </div>
+        <input type="range" id="sliderTextThresh" min="0" max="100" value="35">
+      </div>
+    </div>
+
+    <!-- Feature Toggles -->
+    <div class="section">
+      <div class="section-label">Features</div>
+
+      <div class="toggle-row active" id="togBlackText" data-key="blackText">
+        <span class="toggle-label">Preserve Pure Black Text</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-row active" id="togWhiteOnBlack" data-key="whiteOnBlack">
+        <span class="toggle-label">Fix White Text on Dark Background</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-row active" id="togDarkMode" data-key="darkMode">
+        <span class="toggle-label">Auto Detect Dark Mode PDF</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-row active" id="togColorBg" data-key="colorBg">
+        <span class="toggle-label">Remove Colored Backgrounds</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-row active" id="togWatermark" data-key="watermark">
+        <span class="toggle-label">Reduce Watermarks</span>
+        <div class="toggle-switch"></div>
+      </div>
+      <div class="toggle-row active" id="togAdaptive" data-key="adaptive">
+        <span class="toggle-label">Adaptive Background Detection</span>
+        <div class="toggle-switch"></div>
+      </div>
+    </div>
+
+    <!-- Global Preview Zoom -->
+    <div class="section">
+      <div class="section-label">Preview Zoom (Both)</div>
+      <div class="control-row" style="margin-bottom:0">
+        <div class="control-header">
+          <span class="control-name">Zoom Level</span>
+          <span class="control-value" id="valZoomBoth">100%</span>
+        </div>
+        <input type="range" id="sliderZoomBoth" min="25" max="300" value="100" style="width:100%">
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="section">
+      <div class="section-label">Actions</div>
+      <button class="btn btn-primary" id="btnProcessPage" disabled>⚡ Process Current Page</button>
+      <button class="btn btn-secondary" id="btnProcessAll" disabled>🔄 Process Entire Document</button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label" id="progressLabel">Processing page 1 / 1</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="section">
+      <div class="section-label">Export</div>
+      <button class="btn btn-purple" id="btnExportPDF" disabled>📥 Export Processed PDF</button>
+      <button class="btn btn-secondary" id="btnExportPNG" disabled>🖼 Download Current Page PNG</button>
+      <button class="btn btn-secondary" id="btnExportZIP" disabled>📦 Download All Pages ZIP</button>
+    </div>
+
+  </aside>
+
+  <!-- PREVIEW AREA -->
+  <main class="preview-area">
+
+    <div class="previews" id="previewsContainer">
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🖨️</div>
+        <div class="empty-title">Smart Ink Saver Pro</div>
+        <div class="empty-sub">Upload a PDF to begin<br>All processing happens locally in your browser<br>No data ever leaves your device</div>
+      </div>
+
+      <!-- Original pane -->
+      <div class="preview-pane" id="paneOrig" style="display:none">
+        <div class="preview-pane-label">
+          <span class="orig-dot"></span>
+          <span class="pane-label-text">ORIGINAL</span>
+          <div class="zoom-controls">
+            <button class="zoom-btn" id="zoomOutOrig" title="Zoom Out">−</button>
+            <span class="zoom-pct" id="zoomPctOrig">100%</span>
+            <button class="zoom-btn" id="zoomInOrig" title="Zoom In">+</button>
+            <button class="zoom-btn" id="zoomResetOrig" title="Reset Zoom" style="font-size:10px;width:28px">1:1</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrapOrig">
+          <div class="canvas-inner" id="innerOrig">
+            <canvas id="canvasOrig"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processed pane -->
+      <div class="preview-pane" id="paneProc" style="display:none">
+        <div class="preview-pane-label">
+          <span class="proc-dot"></span>
+          <span class="pane-label-text">PROCESSED</span>
+          <div class="zoom-controls">
+            <button class="zoom-btn" id="zoomOutProc" title="Zoom Out">−</button>
+            <span class="zoom-pct" id="zoomPctProc">100%</span>
+            <button class="zoom-btn" id="zoomInProc" title="Zoom In">+</button>
+            <button class="zoom-btn" id="zoomResetProc" title="Reset Zoom" style="font-size:10px;width:28px">1:1</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrapProc">
+          <div class="canvas-inner" id="innerProc">
+            <canvas id="canvasProc"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-item">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Ready</span>
+      </div>
+      <div class="status-item" id="statusExtra"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- CDNs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+'use strict';
+
+// ─────────────────────────────────────────────────
+//  App State
+// ─────────────────────────────────────────────────
+const state = {
+  pdfDoc: null,
+  pdfBytes: null,
+  totalPages: 0,
+  currentPage: 1,
+  processedCanvases: {},   // pageNum -> offscreen canvas
+  rendering: false,
+  processing: false,
+
+  // Settings
+  settings: {
+    lighten: 0.75,
+    colorStrength: 0.60,
+    textThreshold: 77,  // slider default 35 → 35/100*220 = 77
+    blackText: true,
+    whiteOnBlack: true,
+    darkMode: true,
+    colorBg: true,
+    watermark: true,
+    adaptive: true,
+  },
+
+  // Per-pane zoom (scale factor)
+  zoom: { orig: 1.0, proc: 1.0 },
+};
+
+// ─────────────────────────────────────────────────
+//  PDF.js Init
+// ─────────────────────────────────────────────────
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─────────────────────────────────────────────────
+//  DOM refs
+// ─────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+const ui = {
+  uploadZone:   $('uploadZone'),
+  fileInput:    $('fileInput'),
+  fileStats:    $('fileStats'),
+  statPages:    $('statPages'),
+  statSize:     $('statSize'),
+  statSaved:    $('statSaved'),
+
+  btnPrev:      $('btnPrev'),
+  btnNext:      $('btnNext'),
+  pageInfo:     $('pageInfo'),
+
+  sliderLighten:    $('sliderLighten'),
+  sliderColor:      $('sliderColor'),
+  sliderTextThresh: $('sliderTextThresh'),
+  valLighten:       $('valLighten'),
+  valColor:         $('valColor'),
+  valTextThresh:    $('valTextThresh'),
+
+  wrapOrig: $('wrapOrig'),
+  wrapProc: $('wrapProc'),
+
+  btnProcessPage: $('btnProcessPage'),
+  btnProcessAll:  $('btnProcessAll'),
+  progressWrap:   $('progressWrap'),
+  progressLabel:  $('progressLabel'),
+  progressFill:   $('progressFill'),
+
+  btnExportPDF: $('btnExportPDF'),
+  btnExportPNG: $('btnExportPNG'),
+  btnExportZIP: $('btnExportZIP'),
+
+  emptyState:    $('emptyState'),
+  paneOrig:      $('paneOrig'),
+  paneProc:      $('paneProc'),
+  canvasOrig:    $('canvasOrig'),
+  canvasProc:    $('canvasProc'),
+
+  statusDot:  $('statusDot'),
+  statusText: $('statusText'),
+  statusExtra:$('statusExtra'),
+
+  toastContainer: $('toastContainer'),
+};
+
+// ─────────────────────────────────────────────────
+//  Status & Toast helpers
+// ─────────────────────────────────────────────────
+function setStatus(msg, busy = false) {
+  ui.statusText.textContent = msg;
+  ui.statusDot.className = 'status-dot' + (busy ? ' busy' : ' ok');
+}
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${msg}`;
+  ui.toastContainer.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─────────────────────────────────────────────────
+//  UI Controls wiring
+// ─────────────────────────────────────────────────
+
+// Sliders
+function wireSlidersAndToggles() {
+  const sliders = [
+    ['sliderLighten',    'valLighten',    v => { state.settings.lighten = v/100; return v+'%'; }],
+    ['sliderColor',      'valColor',      v => { state.settings.colorStrength = v/100; return v+'%'; }],
+    ['sliderTextThresh', 'valTextThresh', v => {
+      const lum = Math.round(v / 100 * 220);
+      state.settings.textThreshold = lum;
+      return 'L' + lum;
+    }],
+    ['sliderZoomBoth', 'valZoomBoth', v => {
+      const z = parseFloat((v / 100).toFixed(2));
+      state.zoom.orig = z;
+      state.zoom.proc = z;
+      applyZoom('orig');
+      applyZoom('proc');
+      return v + '%';
+    }],
+  ];
+
+  sliders.forEach(([sliderId, valId, fn]) => {
+    const slider = $(sliderId);
+    const val    = $(valId);
+    slider.addEventListener('input', () => {
+      val.textContent = fn(Number(slider.value));
+      if (sliderId !== 'sliderZoomBoth') debouncedUpdatePreview();
+    });
+  });
+
+  // Toggles
+  document.querySelectorAll('.toggle-row').forEach(row => {
+    row.addEventListener('click', () => {
+      row.classList.toggle('active');
+      const key = row.dataset.key;
+      state.settings[key] = row.classList.contains('active');
+      debouncedUpdatePreview();
+    });
+  });
+}
+
+// ─────────────────────────────────────────────────
+//  Per-pane Zoom + Drag-to-Pan
+// ─────────────────────────────────────────────────
+const ZOOM_STEP  = 0.25;
+const ZOOM_MIN   = 0.25;
+const ZOOM_MAX   = 5.0;
+
+function applyZoom(pane) {
+  // pane: 'orig' | 'proc'
+  const z      = state.zoom[pane];
+  const canvas = pane === 'orig' ? ui.canvasOrig : ui.canvasProc;
+  const wrap   = pane === 'orig' ? ui.wrapOrig   : ui.wrapProc;
+  const pctEl  = pane === 'orig' ? $('zoomPctOrig') : $('zoomPctProc');
+
+  // Scale canvas via CSS
+  canvas.style.width  = Math.round(canvas.width  * z) + 'px';
+  canvas.style.height = Math.round(canvas.height * z) + 'px';
+
+  pctEl.textContent = Math.round(z * 100) + '%';
+
+  // Sync sidebar slider if both panes are at same zoom
+  const sliderBoth = $('sliderZoomBoth');
+  const valBoth    = $('valZoomBoth');
+  if (sliderBoth && state.zoom.orig === state.zoom.proc) {
+    const pct = Math.round(z * 100);
+    sliderBoth.value   = pct;
+    valBoth.textContent = pct + '%';
+  }
+
+  // Update cursor and grab class
+  if (z > 1.0) {
+    wrap.classList.add('zoom-active');
+  } else {
+    wrap.classList.remove('zoom-active');
+  }
+}
+
+function applyZoomBoth() {
+  applyZoom('orig');
+  applyZoom('proc');
+}
+
+function setupZoomControls() {
+  ['orig', 'proc'].forEach(pane => {
+    $('zoomIn'  + cap(pane)).addEventListener('click', () => {
+      state.zoom[pane] = Math.min(ZOOM_MAX, parseFloat((state.zoom[pane] + ZOOM_STEP).toFixed(2)));
+      applyZoom(pane);
+    });
+    $('zoomOut' + cap(pane)).addEventListener('click', () => {
+      state.zoom[pane] = Math.max(ZOOM_MIN, parseFloat((state.zoom[pane] - ZOOM_STEP).toFixed(2)));
+      applyZoom(pane);
+    });
+    $('zoomReset' + cap(pane)).addEventListener('click', () => {
+      state.zoom[pane] = 1.0;
+      applyZoom(pane);
+    });
+
+    // Mouse-wheel zoom on each wrap
+    const wrap = pane === 'orig' ? ui.wrapOrig : ui.wrapProc;
+    wrap.addEventListener('wheel', e => {
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
+        state.zoom[pane] = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN,
+          parseFloat((state.zoom[pane] + delta).toFixed(2))));
+        applyZoom(pane);
+      }
+    }, { passive: false });
+
+    // Drag-to-pan
+    setupDragPan(wrap);
+  });
+}
+
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function setupDragPan(wrap) {
+  let isDragging = false;
+  let startX = 0, startY = 0;
+  let scrollLeft = 0, scrollTop = 0;
+
+  wrap.addEventListener('mousedown', e => {
+    // Only drag if scrollable (content bigger than container)
+    if (wrap.scrollWidth <= wrap.clientWidth && wrap.scrollHeight <= wrap.clientHeight) return;
+    isDragging = true;
+    startX = e.pageX - wrap.offsetLeft;
+    startY = e.pageY - wrap.offsetTop;
+    scrollLeft = wrap.scrollLeft;
+    scrollTop  = wrap.scrollTop;
+    wrap.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const x = e.pageX - wrap.offsetLeft;
+    const y = e.pageY - wrap.offsetTop;
+    wrap.scrollLeft = scrollLeft - (x - startX);
+    wrap.scrollTop  = scrollTop  - (y - startY);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      wrap.classList.remove('dragging');
+    }
+  });
+
+  // Touch pan support
+  let touchStartX = 0, touchStartY = 0, touchScrollLeft = 0, touchScrollTop = 0;
+  wrap.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    touchStartX = t.pageX; touchStartY = t.pageY;
+    touchScrollLeft = wrap.scrollLeft; touchScrollTop = wrap.scrollTop;
+  }, { passive: true });
+
+  wrap.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    wrap.scrollLeft = touchScrollLeft - (t.pageX - touchStartX);
+    wrap.scrollTop  = touchScrollTop  - (t.pageY - touchStartY);
+    e.preventDefault();
+  }, { passive: false });
+}
+
+// ─────────────────────────────────────────────────
+//  File Upload
+// ─────────────────────────────────────────────────
+function setupUpload() {
+  const zone = ui.uploadZone;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') loadFile(file);
+    else toast('Please drop a valid PDF file.', 'error');
+  });
+  ui.fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) loadFile(file);
+  });
+}
+
+async function loadFile(file) {
+  setStatus('Loading PDF…', true);
+  try {
+    const bytes = await file.arrayBuffer();
+    state.pdfBytes = new Uint8Array(bytes);
+    state.pdfDoc   = await pdfjsLib.getDocument({ data: state.pdfBytes }).promise;
+    state.totalPages = state.pdfDoc.numPages;
+    state.currentPage = 1;
+    state.processedCanvases = {};
+
+    // Update UI
+    ui.statPages.textContent = state.totalPages;
+    ui.statSize.textContent  = formatBytes(file.size);
+    ui.fileStats.style.display = 'flex';
+    ui.emptyState.style.display = 'none';
+    ui.paneOrig.style.display = 'flex';
+    ui.paneProc.style.display = 'flex';
+
+    setPageButtons();
+    enableControls(true);
+    setStatus(`Loaded: ${file.name}`, false);
+    toast(`Loaded ${state.totalPages} page${state.totalPages > 1 ? 's' : ''}`, 'success');
+
+    await renderCurrentPage();
+  } catch (err) {
+    console.error(err);
+    setStatus('Error loading PDF', false);
+    toast('Failed to load PDF: ' + err.message, 'error');
+  }
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + 'KB';
+  return (bytes/1048576).toFixed(1) + 'MB';
+}
+
+// ─────────────────────────────────────────────────
+//  Page Render (pdf.js)
+// ─────────────────────────────────────────────────
+async function renderCurrentPage() {
+  if (!state.pdfDoc || state.rendering) return;
+  state.rendering = true;
+  setStatus(`Rendering page ${state.currentPage}…`, true);
+
+  try {
+    const page  = await state.pdfDoc.getPage(state.currentPage);
+    const scale = 1.5; // render at 1.5x for quality
+    const viewport = page.getViewport({ scale });
+
+    // Render to original canvas
+    ui.canvasOrig.width  = viewport.width;
+    ui.canvasOrig.height = viewport.height;
+    const ctx = ui.canvasOrig.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, viewport.width, viewport.height);
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+
+    // Show in processed canvas (unprocessed copy initially)
+    ui.canvasProc.width  = viewport.width;
+    ui.canvasProc.height = viewport.height;
+    const ctx2 = ui.canvasProc.getContext('2d');
+    ctx2.drawImage(ui.canvasOrig, 0, 0);
+
+    applyZoomBoth();
+    setPageButtons();
+    setStatus(`Page ${state.currentPage} of ${state.totalPages}`, false);
+
+    // Auto-update processed view if previously processed
+    if (state.processedCanvases[state.currentPage]) {
+      const pc = state.processedCanvases[state.currentPage];
+      ctx2.drawImage(pc, 0, 0);
+      applyZoomBoth();
+    } else {
+      // Run live preview automatically
+      await processPageToCanvas(ui.canvasOrig, ui.canvasProc);
+    }
+  } catch (err) {
+    console.error(err);
+    setStatus('Render error', false);
+  }
+
+  state.rendering = false;
+}
+
+// ─────────────────────────────────────────────────
+//  Core Image Processing
+// ─────────────────────────────────────────────────
+
+/**
+ * Process pixels from srcCanvas into dstCanvas using current settings.
+ */
+async function processPageToCanvas(srcCanvas, dstCanvas) {
+  const W = srcCanvas.width;
+  const H = srcCanvas.height;
+
+  const srcCtx = srcCanvas.getContext('2d');
+  const srcData = srcCtx.getImageData(0, 0, W, H);
+  const pixels  = srcData.data; // Uint8ClampedArray
+
+  // 1. Compute page average luminance for dark-mode detection
+  let totalLum = 0;
+  const pixelCount = W * H;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+    totalLum += 0.2126*r + 0.7152*g + 0.0722*b;
+  }
+  const avgLum = totalLum / pixelCount;
+
+  const isDarkMode = state.settings.darkMode && avgLum < 90;
+
+  // 2. Adaptive background detection
+  let bgColors = null;
+  if (state.settings.adaptive) {
+    bgColors = computeDominantColors(pixels, W, H);
+  }
+
+  // 3. Process each pixel
+  const s = state.settings;
+  const output = new Uint8ClampedArray(pixels.length);
+
+  // Dark mode: full invert + fix logic applied below
+  if (isDarkMode) {
+    invertAndCleanDarkMode(pixels, output, W, H, s);
+  } else {
+    processNormalMode(pixels, output, W, H, s, bgColors);
+  }
+
+  const dstCtx = dstCanvas.getContext('2d');
+  const outData = dstCtx.createImageData(W, H);
+  outData.data.set(output);
+  dstCtx.putImageData(outData, 0, 0);
+}
+
+/** Invert dark-mode PDF page to white bg / black text */
+function invertAndCleanDarkMode(pixels, output, W, H, s) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    let r = pixels[i], g = pixels[i+1], b = pixels[i+2], a = pixels[i+3];
+    const L = 0.2126*r + 0.7152*g + 0.0722*b;
+
+    // Invert
+    r = 255 - r; g = 255 - g; b = 255 - b;
+    const Linv = 0.2126*r + 0.7152*g + 0.0722*b;
+
+    // After inversion: text is dark, background is light
+    if (s.blackText && Linv < s.textThreshold) {
+      // Force black text
+      output[i] = 0; output[i+1] = 0; output[i+2] = 0;
+    } else if (Linv > 180) {
+      // Very light — force white
+      output[i] = 255; output[i+1] = 255; output[i+2] = 255;
+    } else {
+      const factor = s.lighten;
+      const nl = Linv + factor * (255 - Linv);
+      const scale = Linv > 0 ? nl / Linv : 1;
+      output[i]   = Math.min(255, r * scale);
+      output[i+1] = Math.min(255, g * scale);
+      output[i+2] = Math.min(255, b * scale);
+    }
+    output[i+3] = a;
+  }
+}
+
+/** Process normal (light) PDF page */
+function processNormalMode(pixels, output, W, H, s, bgColors) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    let r = pixels[i], g = pixels[i+1], b = pixels[i+2], a = pixels[i+3];
+    const L = luminance(r, g, b);
+
+    // Rule 1 — Text guard: very dark pixels
+    if (L < s.textThreshold) {
+      if (s.blackText) {
+        output[i] = 0; output[i+1] = 0; output[i+2] = 0;
+      } else {
+        output[i] = r; output[i+1] = g; output[i+2] = b;
+      }
+      output[i+3] = a;
+      continue;
+    }
+
+    // Rule 3 — Already light
+    if (L > 200) {
+      output[i] = r; output[i+1] = g; output[i+2] = b;
+      output[i+3] = a;
+      continue;
+    }
+
+    // Rule 2 — Background zone
+    const { h, sv } = rgbToHsv(r, g, b);
+
+    // Feature: colored background removal
+    if (s.colorBg && sv > 0.12 && L > 80) {
+      const strength = s.colorStrength;
+      const nl = L + strength * (255 - L);
+      const scale = L > 0 ? nl / L : 1;
+      output[i]   = Math.min(255, r * scale + (255 - r) * strength * 0.5);
+      output[i+1] = Math.min(255, g * scale + (255 - g) * strength * 0.5);
+      output[i+2] = Math.min(255, b * scale + (255 - b) * strength * 0.5);
+      output[i+3] = a;
+      continue;
+    }
+
+    // Feature: adaptive bg detection
+    if (s.adaptive && bgColors && isNearDominantColor(r, g, b, bgColors)) {
+      const nl = L + s.lighten * (255 - L);
+      const [nr, ng, nb] = liftRGB(r, g, b, L, nl);
+      output[i] = nr; output[i+1] = ng; output[i+2] = nb;
+      output[i+3] = a;
+      continue;
+    }
+
+    // Standard lightening (50 ≤ L ≤ 200)
+    const nl = L + s.lighten * (255 - L);
+    const [nr, ng, nb] = liftRGB(r, g, b, L, nl);
+    output[i] = nr; output[i+1] = ng; output[i+2] = nb;
+    output[i+3] = a;
+  }
+
+  // Post-pass: Fix white text on dark background
+  if (s.whiteOnBlack) {
+    fixWhiteOnBlack(pixels, output, W, H, s);
+  }
+
+  // Post-pass: Watermark suppression
+  if (s.watermark) {
+    suppressWatermarks(output, W, H);
+  }
+}
+
+/** Luminance formula */
+function luminance(r, g, b) {
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+
+/** Lift RGB proportionally to target luminance */
+function liftRGB(r, g, b, L, newL) {
+  if (L < 1) return [255, 255, 255];
+  const scale = newL / L;
+  return [
+    Math.min(255, Math.round(r * scale)),
+    Math.min(255, Math.round(g * scale)),
+    Math.min(255, Math.round(b * scale)),
+  ];
+}
+
+/** RGB to HSV */
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  const d = max - min;
+  let h = 0;
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+  if (d > 0) {
+    if (max === r) h = ((g-b)/d) % 6;
+    else if (max === g) h = (b-r)/d + 2;
+    else h = (r-g)/d + 4;
+    h = h * 60;
+    if (h < 0) h += 360;
+  }
+  return { h, sv: s, v };
+}
+
+/**
+ * Detect dominant background color using simplified histogram.
+ * Returns top N color buckets.
+ */
+function computeDominantColors(pixels, W, H) {
+  const buckets = {};
+  const step = 4; // sample every 4th pixel
+  for (let i = 0; i < pixels.length; i += 4 * step) {
+    const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+    const L = luminance(r, g, b);
+    if (L < 40 || L > 210) continue; // skip text & white
+    const key = (Math.round(r/20)*20) + ',' + (Math.round(g/20)*20) + ',' + (Math.round(b/20)*20);
+    buckets[key] = (buckets[key] || 0) + 1;
+  }
+  return Object.entries(buckets)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([k]) => k.split(',').map(Number));
+}
+
+function isNearDominantColor(r, g, b, colors) {
+  return colors.some(([cr, cg, cb]) => {
+    return Math.abs(r-cr) < 25 && Math.abs(g-cg) < 25 && Math.abs(b-cb) < 25;
+  });
+}
+
+/**
+ * Fix white text on dark background.
+ *
+ * Strategy:
+ * 1. Flood-fill connected DARK regions (L < DARK_THRESH) to find banner/header areas.
+ * 2. A region qualifies only if it contains bright (white text) pixels as neighbours.
+ * 3. For the qualifying region:
+ *    - dark pixels  → white background
+ *    - bright pixels (the actual text glyphs, L > BRIGHT_THRESH) → black
+ *    - anti-aliased EDGE pixels: only pixels that are neighbours of a dark region pixel
+ *      AND have mid luminance (DARK_THRESH–EDGE_MAX) get forced to black.
+ *      Pixels with L > EDGE_MAX (white table cells, white body areas) are NEVER touched.
+ *
+ * Key improvement over previous version: dilation is selective — it only absorbs
+ * mid-luminance edge pixels, so bright white areas (table cells, body text) are safe.
+ */
+function fixWhiteOnBlack(orig, output, W, H, s) {
+  const DARK_THRESH        = 80;   // pixels darker than this seed the dark region
+  const BRIGHT_THRESH      = 160;  // pixels brighter than this are "white text glyphs"
+  const EDGE_MAX           = 210;  // anti-aliased edges are between DARK_THRESH and this
+                                   // pixels brighter than EDGE_MAX are white page content — never touch
+  const MIN_REGION_PX      = 300;  // ignore tiny dark blobs (punctuation, bullets)
+  const MIN_BRIGHT_IN_REGION = 10; // must have real white-text pixels nearby
+
+  const n = W * H;
+  const visited  = new Uint8Array(n); // used during BFS
+  const darkMask = new Uint8Array(n); // 1 = pixel is part of a qualifying dark region
+  const textMask = new Uint8Array(n); // 1 = pixel is a bright text glyph inside a region
+
+  // Pre-compute luminance map
+  const lumMap = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    lumMap[i] = luminance(orig[p], orig[p+1], orig[p+2]);
+  }
+
+  // BFS flood-fill: find connected dark regions that contain white text
+  const stack = [];
+
+  for (let seed = 0; seed < n; seed++) {
+    if (visited[seed] || lumMap[seed] >= DARK_THRESH) continue;
+
+    const darkPixels   = [];
+    const brightPixels = [];
+    stack.length = 0;
+    stack.push(seed);
+    visited[seed] = 1;
+
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      darkPixels.push(cur);
+      const cx = cur % W;
+      const cy = (cur / W) | 0;
+
+      const nbrs = [
+        cy > 0     ? cur - W : -1,
+        cy < H - 1 ? cur + W : -1,
+        cx > 0     ? cur - 1 : -1,
+        cx < W - 1 ? cur + 1 : -1,
+      ];
+
+      for (const nb of nbrs) {
+        if (nb < 0 || visited[nb]) continue;
+        if (lumMap[nb] < DARK_THRESH) {
+          visited[nb] = 1;
+          stack.push(nb);
+        } else if (lumMap[nb] > BRIGHT_THRESH) {
+          // Bright neighbour = white text glyph — collect but don't expand further
+          visited[nb] = 1;
+          brightPixels.push(nb);
+        }
+        // Mid-luminance and very-bright pixels are intentionally NOT expanded into
+      }
+    }
+
+    if (darkPixels.length >= MIN_REGION_PX && brightPixels.length >= MIN_BRIGHT_IN_REGION) {
+      for (const idx of darkPixels)   darkMask[idx] = 1;
+      for (const idx of brightPixels) textMask[idx] = 1;
+    }
+  }
+
+  // Selective edge dilation: expand darkMask by 2px but ONLY absorb mid-lum pixels (anti-aliased edges).
+  // Pixels with L > EDGE_MAX are white page content and must never be absorbed.
+  const edgeMask = new Uint8Array(n); // pixels identified as anti-aliased edges of text
+
+  for (let i = 0; i < n; i++) {
+    if (!darkMask[i]) continue;
+    const cx = i % W, cy = (i / W) | 0;
+    const nbrs = [
+      cy > 0     ? i - W : -1,
+      cy < H - 1 ? i + W : -1,
+      cx > 0     ? i - 1 : -1,
+      cx < W - 1 ? i + 1 : -1,
+    ];
+    for (const nb of nbrs) {
+      if (nb < 0 || darkMask[nb] || textMask[nb]) continue;
+      const L = lumMap[nb];
+      // Only grab genuine anti-aliased edge pixels — not white page content
+      if (L >= DARK_THRESH && L <= EDGE_MAX) {
+        edgeMask[nb] = 1;
+      }
+    }
+  }
+
+  // Apply transformation
+  for (let idx = 0; idx < n; idx++) {
+    const p = idx * 4;
+
+    if (darkMask[idx]) {
+      // Dark background → pure white
+      output[p] = 255; output[p+1] = 255; output[p+2] = 255;
+      output[p+3] = orig[p+3];
+    } else if (textMask[idx]) {
+      // White text glyph → pure black
+      output[p] = 0; output[p+1] = 0; output[p+2] = 0;
+      output[p+3] = orig[p+3];
+    } else if (edgeMask[idx]) {
+      // Anti-aliased edge → black (removes the thin dark fringe)
+      output[p] = 0; output[p+1] = 0; output[p+2] = 0;
+      output[p+3] = orig[p+3];
+    }
+    // All other pixels (white table cells, body text, etc.) are left as-is
+  }
+}
+
+/**
+ * Watermark suppression: lighten semi-transparent mid-gray regions.
+ * Watermarks often appear as large uniform mid-gray areas.
+ */
+function suppressWatermarks(output, W, H) {
+  // Scan 16x16 blocks; if block is fairly uniform mid-gray, lighten it
+  const blockSize = 16;
+  for (let by = 0; by < H - blockSize; by += blockSize) {
+    for (let bx = 0; bx < W - blockSize; bx += blockSize) {
+      let sumL = 0, minL = 999, maxL = 0;
+      const total = blockSize * blockSize;
+      for (let dy = 0; dy < blockSize; dy++) {
+        for (let dx = 0; dx < blockSize; dx++) {
+          const idx = ((by+dy)*W + (bx+dx)) * 4;
+          const L = luminance(output[idx], output[idx+1], output[idx+2]);
+          sumL += L; minL = Math.min(minL, L); maxL = Math.max(maxL, L);
+        }
+      }
+      const avgL = sumL / total;
+      const range = maxL - minL;
+      // Watermark signature: mid luminance, low variance
+      if (avgL > 130 && avgL < 210 && range < 60) {
+        for (let dy = 0; dy < blockSize; dy++) {
+          for (let dx = 0; dx < blockSize; dx++) {
+            const idx = ((by+dy)*W + (bx+dx)) * 4;
+            const L = luminance(output[idx], output[idx+1], output[idx+2]);
+            const nl = L + 0.6 * (255 - L);
+            const scale = L > 0 ? nl / L : 1;
+            output[idx]   = Math.min(255, output[idx]   * scale);
+            output[idx+1] = Math.min(255, output[idx+1] * scale);
+            output[idx+2] = Math.min(255, output[idx+2] * scale);
+          }
+        }
+      }
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────
+//  Debounce + Live Preview
+// ─────────────────────────────────────────────────
+let previewTimer = null;
+function debouncedUpdatePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    if (!state.pdfDoc) return;
+    updateProcessedPreview();
+  }, 200);
+}
+
+async function updateProcessedPreview() {
+  if (state.rendering || state.processing) return;
+  await processPageToCanvas(ui.canvasOrig, ui.canvasProc);
+  updateInkSavingEstimate();
+}
+
+function updateInkSavingEstimate() {
+  const origCtx = ui.canvasOrig.getContext('2d');
+  const procCtx = ui.canvasProc.getContext('2d');
+  const W = ui.canvasOrig.width, H = ui.canvasOrig.height;
+  if (W === 0 || H === 0) return;
+
+  // Sample every 8th pixel for speed
+  const origData = origCtx.getImageData(0, 0, W, H).data;
+  const procData = procCtx.getImageData(0, 0, W, H).data;
+  let origInk = 0, procInk = 0;
+
+  for (let i = 0; i < origData.length; i += 4 * 8) {
+    origInk += (255 - luminance(origData[i], origData[i+1], origData[i+2]));
+    procInk  += (255 - luminance(procData[i], procData[i+1], procData[i+2]));
+  }
+
+  const pct = origInk > 0 ? Math.round((1 - procInk/origInk) * 100) : 0;
+  ui.statSaved.textContent = Math.max(0, pct) + '%';
+}
+
+// ─────────────────────────────────────────────────
+//  Process Page / All
+// ─────────────────────────────────────────────────
+async function processCurrentPage() {
+  if (!state.pdfDoc || state.processing) return;
+  state.processing = true;
+  setStatus(`Processing page ${state.currentPage}…`, true);
+
+  await processPageToCanvas(ui.canvasOrig, ui.canvasProc);
+
+  // Cache
+  const offscreen = document.createElement('canvas');
+  offscreen.width  = ui.canvasProc.width;
+  offscreen.height = ui.canvasProc.height;
+  offscreen.getContext('2d').drawImage(ui.canvasProc, 0, 0);
+  state.processedCanvases[state.currentPage] = offscreen;
+
+  updateInkSavingEstimate();
+  state.processing = false;
+  setStatus(`Page ${state.currentPage} processed ✓`, false);
+  toast(`Page ${state.currentPage} processed`, 'success');
+  enableExports();
+}
+
+async function processAllPages() {
+  if (!state.pdfDoc || state.processing) return;
+  state.processing = true;
+  ui.progressWrap.style.display = 'block';
+
+  for (let p = 1; p <= state.totalPages; p++) {
+    ui.progressLabel.textContent = `Processing page ${p} / ${state.totalPages}`;
+    ui.progressFill.style.width  = ((p-1) / state.totalPages * 100) + '%';
+    setStatus(`Processing page ${p} / ${state.totalPages}`, true);
+
+    try {
+      const page  = await state.pdfDoc.getPage(p);
+      const scale = 1.5;
+      const viewport = page.getViewport({ scale });
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = viewport.width; srcCanvas.height = viewport.height;
+      const ctx = srcCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewport.width, viewport.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const dstCanvas = document.createElement('canvas');
+      dstCanvas.width = viewport.width; dstCanvas.height = viewport.height;
+      await processPageToCanvas(srcCanvas, dstCanvas);
+
+      state.processedCanvases[p] = dstCanvas;
+
+      // Yield to keep UI responsive
+      await new Promise(r => setTimeout(r, 0));
+    } catch (err) {
+      console.error(`Error on page ${p}:`, err);
+    }
+  }
+
+  ui.progressFill.style.width = '100%';
+  ui.progressLabel.textContent = `Done! All ${state.totalPages} pages processed.`;
+
+  // Update current preview
+  if (state.processedCanvases[state.currentPage]) {
+    const pc = state.processedCanvases[state.currentPage];
+    const ctx2 = ui.canvasProc.getContext('2d');
+    ctx2.drawImage(pc, 0, 0);
+  }
+  updateInkSavingEstimate();
+
+  setTimeout(() => { ui.progressWrap.style.display = 'none'; }, 2000);
+  state.processing = false;
+  setStatus(`All ${state.totalPages} pages processed ✓`, false);
+  toast(`All ${state.totalPages} pages processed!`, 'success');
+  enableExports();
+}
+
+// ─────────────────────────────────────────────────
+//  Export: PDF
+// ─────────────────────────────────────────────────
+async function exportPDF() {
+  const keys = Object.keys(state.processedCanvases);
+  if (keys.length === 0) { toast('Process at least one page first.', 'error'); return; }
+  setStatus('Building PDF…', true);
+
+  try {
+    const { PDFDocument } = PDFLib;
+    const pdfDoc = await PDFDocument.create();
+
+    for (let p = 1; p <= state.totalPages; p++) {
+      const src = state.processedCanvases[p];
+      if (!src) {
+        // Use original page image
+        const page  = await state.pdfDoc.getPage(p);
+        const scale = 1.5;
+        const viewport = page.getViewport({ scale });
+        const tmpC = document.createElement('canvas');
+        tmpC.width = viewport.width; tmpC.height = viewport.height;
+        const ctx = tmpC.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, viewport.width, viewport.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const jpegBytes = await canvasToJpegBytes(tmpC, 0.92);
+        const jpgImg = await pdfDoc.embedJpg(jpegBytes);
+        const pg = pdfDoc.addPage([jpgImg.width / 1.5 * 0.75, jpgImg.height / 1.5 * 0.75]);
+        pg.drawImage(jpgImg, { x: 0, y: 0, width: pg.getWidth(), height: pg.getHeight() });
+      } else {
+        const jpegBytes = await canvasToJpegBytes(src, 0.92);
+        const jpgImg = await pdfDoc.embedJpg(jpegBytes);
+        const pg = pdfDoc.addPage([jpgImg.width / 1.5 * 0.75, jpgImg.height / 1.5 * 0.75]);
+        pg.drawImage(jpgImg, { x: 0, y: 0, width: pg.getWidth(), height: pg.getHeight() });
+      }
+    }
+
+    const pdfBytes = await pdfDoc.save();
+    downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'ink-saver-output.pdf');
+    setStatus('PDF exported ✓', false);
+    toast('PDF exported successfully!', 'success');
+  } catch (err) {
+    console.error(err);
+    setStatus('Export error', false);
+    toast('PDF export failed: ' + err.message, 'error');
+  }
+}
+
+function canvasToJpegBytes(canvas, quality) {
+  return new Promise(resolve => {
+    canvas.toBlob(blob => {
+      blob.arrayBuffer().then(resolve);
+    }, 'image/jpeg', quality);
+  });
+}
+
+// ─────────────────────────────────────────────────
+//  Export: PNG (current page)
+// ─────────────────────────────────────────────────
+function exportCurrentPNG() {
+  ui.canvasProc.toBlob(blob => {
+    downloadBlob(blob, `page-${state.currentPage}-processed.png`);
+    toast('Page PNG downloaded!', 'success');
+  }, 'image/png');
+}
+
+// ─────────────────────────────────────────────────
+//  Export: ZIP of all processed pages
+// ─────────────────────────────────────────────────
+async function exportZIP() {
+  const keys = Object.keys(state.processedCanvases);
+  if (keys.length === 0) { toast('Process pages first.', 'error'); return; }
+  setStatus('Building ZIP…', true);
+
+  try {
+    const zip = new JSZip();
+    const folder = zip.folder('ink-saver-pages');
+
+    for (const k of keys) {
+      const canvas = state.processedCanvases[k];
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      const ab = await blob.arrayBuffer();
+      folder.file(`page-${String(k).padStart(4,'0')}.png`, ab);
+    }
+
+    const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    downloadBlob(zipBlob, 'ink-saver-pages.zip');
+    setStatus('ZIP exported ✓', false);
+    toast(`ZIP with ${keys.length} pages downloaded!`, 'success');
+  } catch (err) {
+    console.error(err);
+    setStatus('ZIP error', false);
+    toast('ZIP export failed: ' + err.message, 'error');
+  }
+}
+
+// ─────────────────────────────────────────────────
+//  Utils
+// ─────────────────────────────────────────────────
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function setPageButtons() {
+  ui.pageInfo.textContent = `${state.currentPage} / ${state.totalPages}`;
+  ui.btnPrev.disabled = state.currentPage <= 1;
+  ui.btnNext.disabled = state.currentPage >= state.totalPages;
+}
+
+function enableControls(on) {
+  [ui.btnProcessPage, ui.btnProcessAll, ui.btnExportPNG].forEach(b => b.disabled = !on);
+}
+
+function enableExports() {
+  [ui.btnExportPDF, ui.btnExportZIP].forEach(b => b.disabled = false);
+}
+
+// ─────────────────────────────────────────────────
+//  Navigation
+// ─────────────────────────────────────────────────
+function setupNavigation() {
+  ui.btnPrev.addEventListener('click', async () => {
+    if (state.currentPage > 1) {
+      state.currentPage--;
+      await renderCurrentPage();
+    }
+  });
+  ui.btnNext.addEventListener('click', async () => {
+    if (state.currentPage < state.totalPages) {
+      state.currentPage++;
+      await renderCurrentPage();
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────
+//  Action Buttons
+// ─────────────────────────────────────────────────
+function setupActions() {
+  ui.btnProcessPage.addEventListener('click', processCurrentPage);
+  ui.btnProcessAll.addEventListener('click', processAllPages);
+  ui.btnExportPDF.addEventListener('click', exportPDF);
+  ui.btnExportPNG.addEventListener('click', exportCurrentPNG);
+  ui.btnExportZIP.addEventListener('click', exportZIP);
+}
+
+// ─────────────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────────────
+function init() {
+  wireSlidersAndToggles();
+  setupUpload();
+  setupNavigation();
+  setupActions();
+  setupZoomControls();
+  setStatus('Ready — load a PDF to begin');
+}
+
+init();
+</script>
+</body>
+</html>
